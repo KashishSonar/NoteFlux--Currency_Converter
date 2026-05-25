@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 md:px-6 py-10">
+  <div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8 slide-in">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-cyan-300 to-purple-500 bg-clip-text text-transparent">
+          Admin Panel
+        </h1>
+        <p class="text-gray-400 text-sm mt-1">Logged in as <span class="text-cyan-400 font-bold">{{ admin_username }}</span></p>
+      </div>
+      <div class="flex gap-3 flex-wrap">
+        <!-- Sync live rates button -->
+        <form method="POST" action="{{ url_for('admin.sync_rates') }}">
+          <button type="submit"
+                  class="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500
+                         text-white font-bold py-2 px-5 rounded-xl transition neon-cyan text-sm">
+            🔄 Sync Live Rates
+          </button>
+        </form>
+        <a href="{{ url_for('admin.logout') }}"
+           class="bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold py-2 px-5 rounded-xl border border-red-500/30 transition text-sm">
+          Sign Out
+        </a>
+      </div>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 slide-in">
+      <div class="glass rounded-2xl p-5 card-hover text-center">
+        <div class="text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-1">Active Currencies</div>
+        <div class="text-4xl font-bold text-white">{{ total_currencies }}</div>
+      </div>
+      <div class="glass rounded-2xl p-5 card-hover text-center">
+        <div class="text-purple-400 text-xs font-semibold uppercase tracking-wider mb-1">Total Conversions</div>
+        <div class="text-4xl font-bold text-white">{{ total_conversions }}</div>
+      </div>
+      <div class="glass rounded-2xl p-5 card-hover text-center">
+        <div class="text-yellow-400 text-xs font-semibold uppercase tracking-wider mb-1">Outdated Rates</div>
+        <div class="text-4xl font-bold {% if outdated_count > 0 %}text-yellow-400{% else %}text-green-400{% endif %}">
+          {{ outdated_count }}
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-5 card-hover text-center">
+        <div class="text-green-400 text-xs font-semibold uppercase tracking-wider mb-1">Last Live Sync</div>
+        <div class="text-sm font-bold text-white mt-2">
+          {% if last_sync %}{{ last_sync.strftime('%b %d %H:%M') }}{% else %}Never{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-8">
+
+      <!-- ── ADD CURRENCY ────────────────────────────────────────────── -->
+      <div class="lg:col-span-1 space-y-6">
+        <div class="glass rounded-2xl p-6 slide-in">
+          <h2 class="text-xl font-bold text-cyan-300 mb-5"> Add Currency</h2>
+          <form method="POST" action="{{ url_for('admin.add_currency') }}" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Code *</label>
+              <input type="text" name="code" required maxlength="10" placeholder="e.g. THB"
+                     class="form-input text-sm uppercase">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Name *</label>
+              <input type="text" name="name" required placeholder="e.g. Thai Baht"
+                     class="form-input text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Symbol *</label>
+              <input type="text" name="symbol" required placeholder="e.g. ฿"
+                     class="form-input text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Rate per 1 USD *</label>
+              <input type="number" name="rate" required min="0.000001" step="any" placeholder="e.g. 35.12"
+                     class="form-input text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Flag emoji (optional)</label>
+              <input type="text" name="flag" placeholder="🇹🇭"
+                     class="form-input text-sm">
+            </div>
+            <button type="submit"
+                    class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500
+                           text-white font-bold py-2.5 rounded-xl transition text-sm mt-1">
+              Add Currency
+            </button>
+          </form>
+        </div>
+
+        <!-- Change password -->
+        <div class="glass rounded-2xl p-6 slide-in">
+          <h2 class="text-xl font-bold text-purple-300 mb-5"> Change Password</h2>
+          <form method="POST" action="{{ url_for('admin.change_password') }}" class="space-y-3">
+            <input type="password" name="current_password" required placeholder="Current password" class="form-input text-sm">
+            <input type="password" name="new_password"     required placeholder="New password (min 6)" class="form-input text-sm">
+            <input type="password" name="confirm_password" required placeholder="Confirm new password" class="form-input text-sm">
+            <button type="submit"
+                    class="w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500
+                           text-white font-bold py-2.5 rounded-xl transition text-sm mt-1">
+              Change Password
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── CURRENCY LIST ───────────────────────────────────────────── -->
+      <div class="lg:col-span-2">
+        <div class="glass rounded-2xl p-6 slide-in">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-xl font-bold text-cyan-300"> All Currencies ({{ currencies|length }})</h2>
+            <input type="text" id="filterInput" placeholder="Search…"
+                   oninput="filterCurrencies(this.value)"
+                   class="form-input text-sm w-40 md:w-56">
+          </div>
+
+          <div class="overflow-y-auto max-h-[680px] pr-1 space-y-2" id="currencyList">
+            {% for c in currencies %}
+            <div class="currency-row bg-slate-800/30 rounded-xl p-4" data-code="{{ c.code }}" data-name="{{ c.name|lower }}">
+              <div class="flex flex-wrap items-center gap-3">
+                <!-- Flag + info -->
+                <span class="text-2xl">{{ c.flag_emoji }}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-white">{{ c.code }}</span>
+                    <span class="text-gray-400 text-sm truncate">{{ c.name }}</span>
+                    <span class="badge badge-{{ 'live' if c.source == 'live_api' else 'manual' }}">
+                      {{ ' live' if c.source == 'live_api' else ' manual' }}
+                    </span>
+                    {% if not c.is_active %}
+                    <span class="badge badge-off">⚫ inactive</span>
+                    {% endif %}
+                  </div>
+                  <div class="text-cyan-400 text-sm font-bold mt-0.5">
+                    1 USD = {{ c.rate_to_usd }} {{ c.code }}
+                    <span class="text-gray-500 text-xs font-normal ml-2">
+                      updated {{ c.updated_at.strftime('%b %d %H:%M') if c.updated_at else '—' }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-2 flex-wrap">
+                  <!-- Update rate inline form -->
+                  <form method="POST" action="{{ url_for('admin.update_rate', code=c.code) }}" class="flex items-center gap-1">
+                    <input type="number" name="rate" step="any" min="0.000001"
+                           value="{{ c.rate_to_usd }}"
+                           class="w-28 bg-slate-900/50 border border-cyan-500/20 rounded-lg px-2 py-1 text-white text-xs focus:border-cyan-400 focus:outline-none">
+                    <button type="submit"
+                            class="bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-400 text-xs font-bold px-3 py-1 rounded-lg border border-cyan-500/30 transition">
+                      Update
+                    </button>
+                  </form>
+
+                  <!-- History -->
+                  <a href="{{ url_for('admin.rate_history', code=c.code) }}"
+                     class="text-xs font-bold px-3 py-1 rounded-lg border border-purple-500/30 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 transition">
+                    History
+                  </a>
+
+                  <!-- Toggle -->
+                  <form method="POST" action="{{ url_for('admin.toggle_currency', code=c.code) }}" class="inline">
+                    <button type="submit"
+                            class="text-xs font-bold px-3 py-1 rounded-lg border transition
+                                   {% if c.is_active %}border-yellow-500/30 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20
+                                   {% else %}border-green-500/30 bg-green-500/10 text-green-400 hover:bg-green-500/20{% endif %}">
+                      {{ 'Disable' if c.is_active else 'Enable' }}
+                    </button>
+                  </form>
+
+                  <!-- Delete (not USD) -->
+                  {% if c.code != 'USD' %}
+                  <form method="POST" action="{{ url_for('admin.delete_currency', code=c.code) }}" class="inline"
+                        onsubmit="return confirm('Delete {{ c.code }} permanently?')">
+                    <button type="submit"
+                            class="text-xs font-bold px-3 py-1 rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition">
+                      Delete
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /grid -->
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterCurrencies(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.currency-row').forEach(function(row) {
+    var code = row.dataset.code.toLowerCase();
+    var name = row.dataset.name;
+    row.style.display = (code.includes(q) || name.includes(q)) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

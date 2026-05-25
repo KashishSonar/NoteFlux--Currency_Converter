@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin Login{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-16">
+  <div class="max-w-md mx-auto slide-in">
+    <div class="glass rounded-3xl p-10 neon-purple">
+      <div class="text-center mb-8">
+        <div class="text-5xl mb-3"></div>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-300 to-purple-500 bg-clip-text text-transparent">
+          Admin Login
+        </h1>
+        <p class="text-gray-400 text-sm mt-2">CurrencyVerse Control Panel</p>
+      </div>
+
+      {% if error %}
+      <div class="bg-red-500/20 border border-red-500/50 rounded-xl px-4 py-3 mb-6 text-red-300 text-sm font-semibold">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="POST" class="space-y-5">
+        <div>
+          <label class="block text-sm font-semibold text-cyan-300 mb-2">Username</label>
+          <input type="text" name="username" value="admin" required autofocus
+                 class="form-input" placeholder="admin">
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-cyan-300 mb-2">Password</label>
+          <input type="password" name="password" required
+                 class="form-input" placeholder="••••••••">
+        </div>
+        <button type="submit"
+                class="w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500
+                       text-white font-bold py-3 rounded-xl transition transform hover:scale-105 mt-2">
+          Login →
+        </button>
+      </form>
+
+      <p class="text-center text-gray-500 text-xs mt-6">
+        Default: <code class="text-gray-300">admin / admin123</code> — change in <code>.env</code>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

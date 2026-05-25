@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}Converter{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 md:px-6 py-10">
+  <div class="max-w-5xl mx-auto">
+
+    <!-- Hero heading -->
+    <div class="text-center mb-10 slide-in">
+      <h1 class="text-4xl md:text-5xl font-bold mb-3 bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-500 bg-clip-text text-transparent">
+        Currency Converter
+      </h1>
+      <p class="text-gray-400 text-lg">Live exchange rates · 170+ world currencies · AI-powered analytics</p>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-8">
+
+      <!-- ── LEFT: Converter form ─────────────────────────────────── -->
+      <div class="lg:col-span-2 space-y-6">
+
+        <!-- Favorite shortcuts -->
+        {% if favorites %}
+        <div class="glass rounded-2xl p-4 slide-in">
+          <p class="text-xs text-cyan-400 font-semibold mb-3 uppercase tracking-widest"> Quick Pairs</p>
+          <div class="flex flex-wrap gap-2">
+            {% for fav in favorites %}
+            <form method="POST" class="inline">
+              <input type="hidden" name="action"       value="use_favorite">
+              <input type="hidden" name="fav_from"     value="{{ fav.from_currency }}">
+              <input type="hidden" name="fav_to"       value="{{ fav.to_currency }}">
+              <input type="hidden" name="from_currency" value="{{ from_code }}">
+              <input type="hidden" name="to_currency"   value="{{ to_code }}">
+              <input type="hidden" name="amount"        value="{{ amount }}">
+              <button type="submit"
+                      class="text-sm font-semibold px-3 py-1 rounded-full border border-cyan-500/30
+                             bg-slate-800/40 hover:bg-cyan-500/20 hover:border-cyan-400 text-cyan-300 transition-all">
+                {{ fav.from_currency }} → {{ fav.to_currency }}
+                <span class="text-gray-500 text-xs">({{ fav.usage_count }}×)</span>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Main form -->
+        <form method="POST" class="glass rounded-3xl p-7 neon-cyan card-hover slide-in">
+
+          <div class="grid md:grid-cols-2 gap-6 mb-6">
+            <div>
+              <label class="block text-sm font-semibold text-cyan-300 mb-2">From Currency</label>
+              <select name="from_currency" class="form-input text-base">
+                {% for c in currencies %}
+                <option value="{{ c.code }}" {% if c.code == from_code %}selected{% endif %}>
+                  {{ c.flag_emoji }} {{ c.code }} – {{ c.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-cyan-300 mb-2">To Currency</label>
+              <select name="to_currency" class="form-input text-base">
+                {% for c in currencies %}
+                <option value="{{ c.code }}" {% if c.code == to_code %}selected{% endif %}>
+                  {{ c.flag_emoji }} {{ c.code }} – {{ c.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-cyan-300 mb-2">Amount</label>
+            <input type="number" name="amount" value="{{ amount }}" min="0.000001" step="any"
+                   class="form-input text-2xl font-bold" placeholder="Enter amount…">
+          </div>
+
+          <div class="flex gap-3">
+            <button type="submit" name="action" value="convert"
+                    class="flex-1 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500
+                           text-white font-bold py-4 px-8 rounded-xl transition transform hover:scale-105 neon-cyan">
+               Convert
+            </button>
+            <button type="submit" name="action" value="swap"
+                    class="bg-slate-800/50 hover:bg-slate-700/50 text-cyan-400 font-bold py-4 px-5
+                           rounded-xl transition border border-cyan-500/30 hover:border-cyan-400 text-xl">
+              
+            </button>
+          </div>
+        </form>
+
+        <!-- Error banner -->
+        {% if error %}
+        <div class="bg-red-500/20 border border-red-500/50 rounded-2xl px-6 py-4 slide-in text-red-300 font-semibold">
+           {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Result card -->
+        {% if result %}
+        <div class="glass rounded-3xl p-8 neon-purple card-hover slide-in">
+          <div class="text-center mb-7">
+            <div class="text-xs text-gray-400 uppercase tracking-widest mb-2">Converted Amount</div>
+            <div class="text-5xl md:text-6xl font-bold bg-gradient-to-r from-cyan-300 to-purple-500 bg-clip-text text-transparent mb-3">
+              {{ result.to_flag }} {{ result.to_symbol }}{{ '{:,.4f}'.format(result.converted) }}
+            </div>
+            <div class="text-gray-300 text-lg">
+              {{ result.from_flag }} {{ '{:,.2f}'.format(result.amount) }} {{ result.from_code }}
+              &nbsp;=&nbsp;
+              {{ result.to_flag }} {{ '{:,.4f}'.format(result.converted) }} {{ result.to_code }}
+            </div>
+          </div>
+
+          <!-- Stats row -->
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mb-6">
+            <div class="bg-slate-800/30 rounded-xl p-4 text-center">
+              <div class="text-cyan-400 font-semibold mb-1 text-xs uppercase">Rate</div>
+              <div class="font-bold">1 {{ result.from_code }} = {{ result.rate }} {{ result.to_code }}</div>
+            </div>
+            <div class="bg-slate-800/30 rounded-xl p-4 text-center">
+              <div class="text-purple-400 font-semibold mb-1 text-xs uppercase">Inverse</div>
+              <div class="font-bold">1 {{ result.to_code }} = {{ result.inverse_rate }} {{ result.from_code }}</div>
+            </div>
+            <div class="bg-slate-800/30 rounded-xl p-4 text-center col-span-2 md:col-span-1">
+              <div class="text-blue-400 font-semibold mb-1 text-xs uppercase">Updated</div>
+              <div class="font-bold text-xs">
+                {{ result.updated_at.strftime('%d %b %Y %H:%M') if result.updated_at else '—' }} UTC
+                <span class="badge badge-{{ 'live' if result.source == 'live_api' else 'manual' }} ml-1">
+                  {{ ' live' if result.source == 'live_api' else ' manual' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick reference table -->
+          <div>
+            <div class="text-xs text-gray-400 uppercase tracking-widest mb-3">Quick Reference ({{ result.from_code }} → {{ result.to_code }})</div>
+            <div class="grid grid-cols-3 md:grid-cols-6 gap-2 text-center text-xs">
+              {% for m in [1, 5, 10, 50, 100, 500] %}
+              <div class="bg-slate-800/20 rounded-lg p-2 border border-slate-700/30">
+                <div class="text-gray-400">{{ m }} {{ result.from_code }}</div>
+                <div class="text-cyan-300 font-bold mt-1">{{ '{:,.3f}'.format(m * result.rate) }}</div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Live rate snapshot table -->
+        {% if rate_table %}
+        <div class="glass rounded-2xl p-6 slide-in">
+          <h2 class="text-lg font-bold mb-4 text-cyan-300"> Live Rates vs {{ from_code }}</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-xs text-gray-400 uppercase tracking-wider border-b border-slate-700/50">
+                  <th class="text-left pb-2">Currency</th>
+                  <th class="text-right pb-2">Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rate_table %}
+                <tr class="tbl-row transition-colors border-b border-slate-700/20">
+                  <td class="py-2 px-1">
+                    <span class="text-xl mr-2">{{ row.flag }}</span>
+                    <span class="font-bold text-white">{{ row.code }}</span>
+                    <span class="text-gray-400 text-xs ml-1">{{ row.name }}</span>
+                  </td>
+                  <td class="py-2 px-1 text-right font-bold text-cyan-300">{{ row.rate }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endif %}
+
+      </div><!-- /left col -->
+
+      <!-- ── RIGHT: History sidebar ───────────────────────────────── -->
+      <div class="space-y-6">
+
+        <!-- Conversion history -->
+        <div class="glass rounded-2xl p-5 slide-in">
+          <h2 class="text-base font-bold mb-4 text-cyan-300">Recent Conversions</h2>
+          {% if history_items %}
+          <div class="space-y-2">
+            {% for h in history_items %}
+            <form method="POST" class="block">
+              <input type="hidden" name="action"        value="use_favorite">
+              <input type="hidden" name="fav_from"      value="{{ h.from_currency }}">
+              <input type="hidden" name="fav_to"        value="{{ h.to_currency }}">
+              <input type="hidden" name="from_currency" value="{{ h.from_currency }}">
+              <input type="hidden" name="to_currency"   value="{{ h.to_currency }}">
+              <input type="hidden" name="amount"        value="{{ h.amount }}">
+              <button type="submit"
+                      class="w-full text-left bg-slate-800/30 hover:bg-slate-800/60 rounded-xl px-3 py-2.5 transition-all">
+                <div class="flex justify-between text-xs text-gray-500 mb-0.5">
+                  <span>{{ h.from_currency }} → {{ h.to_currency }}</span>
+                  <span>{{ h.created_at.strftime('%b %d %H:%M') }}</span>
+                </div>
+                <div class="text-sm font-semibold">
+                  <span class="text-white">{{ '{:,.2f}'.format(h.amount) }} {{ h.from_currency }}</span>
+                  <span class="text-gray-500 mx-1">→</span>
+                  <span class="text-cyan-400">{{ '{:,.4f}'.format(h.converted_amount) }} {{ h.to_currency }}</span>
+                </div>
+              </button>
+            </form>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-gray-500 text-sm text-center py-4">No conversions yet.<br>Try converting a currency! ⚡</p>
+          {% endif %}
+        </div>
+
+        <!-- Info card -->
+        <div class="glass rounded-2xl p-5 border border-cyan-500/20 slide-in">
+          <h3 class="font-bold text-cyan-300 mb-3 text-sm"> How it works</h3>
+          <ul class="text-gray-400 text-xs space-y-1.5">
+            <li>• Rates fetched live from <strong class="text-gray-300">open.er-api.com</strong></li>
+            <li>• ~170 world currencies available</li>
+            <li>• Auto-refreshed every hour</li>
+            <li>• Admin can manually override any rate</li>
+            <li>• Conversion history saved per session</li>
+          </ul>
+        </div>
+
+      </div><!-- /right col -->
+
+    </div><!-- /grid -->
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}Currency Detector — OCR{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-10 px-4">
+
+  <!-- Page Header -->
+  <div class="mb-8 text-center">
+    <h1 class="text-3xl font-bold tracking-tight text-white mb-2" style="font-family: 'Orbitron', sans-serif;">
+      📷 Currency Detector
+    </h1>
+    <p class="text-gray-400 text-sm">
+      Use your live camera or upload a photo to identify any banknote.
+    </p>
+  </div>
+
+  <!-- Tab Switcher -->
+  <div class="flex rounded-xl overflow-hidden border border-white/10 mb-6">
+    <button id="tab-camera" onclick="switchTab('camera')"
+      class="flex-1 py-3 text-sm font-semibold transition"
+      style="background: rgba(99,102,241,0.8); color: white;">
+      📹 Live Camera
+    </button>
+    <button id="tab-upload" onclick="switchTab('upload')"
+      class="flex-1 py-3 text-sm font-semibold transition"
+      style="background: rgba(255,255,255,0.05); color: #9ca3af;">
+      🖼️ Upload Image
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!--  CAMERA PANEL                          -->
+  <!-- ═══════════════════════════════════════ -->
+  <div id="panel-camera">
+    <div class="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-5 mb-6">
+
+      <!-- Video feed -->
+      <div class="relative rounded-xl overflow-hidden bg-black mb-4" style="aspect-ratio: 16/9;">
+        <video id="camera-video" autoplay playsinline muted
+          class="w-full h-full object-cover"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+
+        <!-- Guide frame overlay -->
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div style="
+            width: 80%; height: 55%;
+            border: 2px dashed rgba(99,102,241,0.7);
+            border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.35);
+          "></div>
+        </div>
+
+        <!-- Status badge -->
+        <div id="cam-status" class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold"
+          style="background: rgba(0,0,0,0.6); color: #9ca3af;">
+          ⏳ Starting camera…
+        </div>
+
+        <!-- No camera fallback -->
+        <div id="no-camera" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80">
+          <span class="text-3xl">🚫</span>
+          <p class="text-white text-sm font-semibold">Camera not available</p>
+          <p class="text-gray-400 text-xs">Allow camera access or switch to Upload tab</p>
+        </div>
+      </div>
+
+      <!-- Camera controls -->
+      <div class="flex gap-3 mb-4">
+        <button id="btn-capture" onclick="captureFrame()"
+          class="flex-1 py-3 rounded-xl font-semibold text-sm text-white transition"
+          style="background: rgba(99,102,241,0.9);">
+          📸 Capture &amp; Detect
+        </button>
+        <button onclick="flipCamera()"
+          class="px-4 py-3 rounded-xl border border-white/10 text-gray-300 text-sm hover:bg-white/10 transition"
+          title="Flip camera">
+          🔄
+        </button>
+      </div>
+
+      <!-- Captured frame preview -->
+      <div id="capture-preview-wrap" class="hidden rounded-xl overflow-hidden border border-white/10 mb-4">
+        <img id="capture-preview-img" src="" alt="Captured" class="w-full max-h-48 object-contain bg-black/40">
+        <div class="flex items-center justify-between px-4 py-2 bg-white/5 text-xs text-gray-400">
+          <span>Captured frame</span>
+          <button onclick="clearCapture()" class="text-red-400 hover:text-red-300">✕ Retake</button>
+        </div>
+      </div>
+
+      <!-- Hidden form for camera submission -->
+      <form id="camera-form" method="POST" enctype="multipart/form-data" action="/ocr/">
+        <input type="hidden" name="mode" value="camera">
+        <input type="file" name="banknote" id="camera-file-input" class="hidden" accept="image/*">
+        <button type="submit" id="btn-send-capture"
+          class="hidden w-full py-3 rounded-xl font-semibold text-sm text-white"
+          style="background: rgba(16,185,129,0.9);">
+          🔍 Detect this capture
+        </button>
+      </form>
+
+      <p class="text-center text-gray-600 text-xs mt-3">
+        Align the banknote inside the dashed frame, then tap Capture
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!--  UPLOAD PANEL                          -->
+  <!-- ═══════════════════════════════════════ -->
+  <div id="panel-upload" class="hidden">
+    <div class="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-6 mb-6">
+      <form method="POST" enctype="multipart/form-data" id="upload-form" action="/ocr/">
+        <input type="hidden" name="mode" value="upload">
+
+        <label for="banknote" id="drop-zone"
+          class="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-white/20 rounded-xl p-10 cursor-pointer transition hover:border-indigo-400 hover:bg-white/5 mb-5">
+          <span class="text-4xl" id="dz-icon">🪙</span>
+          <span class="text-white font-medium text-sm" id="dz-label">Click to select a banknote image</span>
+          <span class="text-gray-500 text-xs">JPG, PNG, WEBP, BMP, TIFF — max 16 MB</span>
+          <input type="file" name="banknote" id="banknote" accept="image/*" class="hidden" onchange="previewFile(this)">
+        </label>
+
+        <div id="preview-wrap" class="hidden mb-5 rounded-xl overflow-hidden border border-white/10">
+          <img id="preview-img" src="" alt="Preview" class="w-full max-h-64 object-contain bg-black/30">
+          <div class="flex items-center justify-between px-4 py-2 bg-white/5 text-xs text-gray-400">
+            <span id="preview-name">—</span>
+            <button type="button" onclick="clearFile()" class="text-red-400 hover:text-red-300">✕ Remove</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-indigo-900/30 border border-indigo-500/20 px-4 py-3 mb-5 text-xs text-indigo-300 space-y-1">
+          <p class="font-semibold text-indigo-200 mb-1">📌 Tips for best results</p>
+          <p>• Lay the note flat on a contrasting background</p>
+          <p>• Make sure the text on the note is clearly visible</p>
+          <p>• Use good lighting — avoid shadows and glare</p>
+          <p>• Include the front face of the note for maximum text</p>
+        </div>
+
+        <button type="submit" id="submit-btn"
+          class="w-full py-3 rounded-xl font-semibold text-sm text-white transition"
+          style="background: rgba(99,102,241,0.9);">
+          🔍 Detect Currency
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ -->
+  <!--  ERROR                                 -->
+  <!-- ═══════════════════════════════════════ -->
+  {% if error %}
+  <div class="rounded-xl border border-red-500/30 bg-red-900/20 px-5 py-4 mb-6 flex gap-3 items-start">
+    <span class="text-xl mt-0.5">⚠️</span>
+    <div>
+      <p class="text-red-300 font-semibold text-sm mb-1">Detection Failed</p>
+      <p class="text-red-400 text-sm">{{ error }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ═══════════════════════════════════════ -->
+  <!--  RESULT CARD                           -->
+  <!-- ═══════════════════════════════════════ -->
+  {% if result %}
+  <div class="rounded-2xl border border-green-500/20 bg-white/5 backdrop-blur-sm overflow-hidden mb-6">
+
+    <div class="bg-gradient-to-r from-green-900/40 to-indigo-900/40 px-6 py-4 border-b border-white/10 flex items-center gap-3">
+      <span class="text-2xl">✅</span>
+      <div>
+        <p class="text-white font-bold text-lg leading-tight">{{ result.name }}</p>
+        <p class="text-gray-400 text-sm">{{ result.country }}</p>
+      </div>
+      <div class="ml-auto text-right">
+        <span class="text-3xl font-bold text-indigo-300" style="font-family: 'Orbitron', sans-serif;">{{ result.code }}</span>
+        <p class="text-gray-500 text-xs">Currency code</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-px bg-white/5 border-b border-white/10">
+      <div class="bg-white/5 px-5 py-4">
+        <p class="text-gray-500 text-xs mb-1">Symbol</p>
+        <p class="text-white font-bold text-xl">{{ result.symbol }}</p>
+      </div>
+      <div class="bg-white/5 px-5 py-4">
+        <p class="text-gray-500 text-xs mb-1">Confidence</p>
+        <p class="font-semibold text-sm
+          {% if result.confidence == 'High' %}text-green-400
+          {% elif result.confidence == 'Medium' %}text-yellow-400
+          {% else %}text-red-400{% endif %}">
+          {% if result.confidence == 'High' %}🟢{% elif result.confidence == 'Medium' %}🟡{% else %}🔴{% endif %}
+          {{ result.confidence }}
+        </p>
+      </div>
+    </div>
+
+    {% if result.matched_keywords %}
+    <div class="px-5 py-4 border-b border-white/10">
+      <p class="text-gray-500 text-xs mb-2">🔎 Clues found on the note</p>
+      <div class="flex flex-wrap gap-2">
+        {% for kw in result.matched_keywords %}
+        <span class="bg-indigo-900/50 border border-indigo-500/30 text-indigo-300 text-xs px-3 py-1 rounded-full">{{ kw }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if result.runner_up %}
+    <div class="px-5 py-3 bg-yellow-900/10 border-b border-white/10">
+      <p class="text-yellow-400 text-xs">
+        🤔 Could also be:
+        <span class="font-semibold text-yellow-300">{{ result.runner_up.name }}</span>
+        ({{ result.runner_up.country }} · {{ result.runner_up.code }})
+      </p>
+    </div>
+    {% endif %}
+
+    <div class="px-5 py-4 flex gap-3">
+      <a href="/?from={{ result.code }}"
+        class="flex-1 text-center py-2.5 rounded-xl font-semibold text-sm text-white"
+        style="background: rgba(99,102,241,0.9);">
+        💱 Convert {{ result.code }}
+      </a>
+      <a href="/ocr/"
+        class="flex-1 text-center py-2.5 rounded-xl border border-white/10 hover:bg-white/10 transition text-gray-300 text-sm font-semibold">
+        📷 Try another
+      </a>
+    </div>
+  </div>
+
+  <details class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-gray-500">
+    <summary class="cursor-pointer text-gray-400 font-medium select-none">🧾 Raw OCR text (debug)</summary>
+    <pre class="mt-3 whitespace-pre-wrap break-all leading-relaxed text-gray-600">{{ result.raw_text | truncate(1200) }}</pre>
+  </details>
+  {% endif %}
+
+</div>
+
+<script>
+/* ── Tab switching ── */
+function switchTab(tab) {
+  const isCamera = tab === 'camera';
+  document.getElementById('panel-camera').classList.toggle('hidden', !isCamera);
+  document.getElementById('panel-upload').classList.toggle('hidden', isCamera);
+  document.getElementById('tab-camera').style.background = isCamera ? 'rgba(99,102,241,0.8)' : 'rgba(255,255,255,0.05)';
+  document.getElementById('tab-camera').style.color = isCamera ? 'white' : '#9ca3af';
+  document.getElementById('tab-upload').style.background = !isCamera ? 'rgba(99,102,241,0.8)' : 'rgba(255,255,255,0.05)';
+  document.getElementById('tab-upload').style.color = !isCamera ? 'white' : '#9ca3af';
+  if (isCamera && !stream) startCamera();
+}
+
+/* ── Upload ── */
+function previewFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('preview-img').src = URL.createObjectURL(file);
+  document.getElementById('preview-name').textContent = file.name;
+  document.getElementById('preview-wrap').classList.remove('hidden');
+  document.getElementById('dz-icon').textContent = '✅';
+  document.getElementById('dz-label').textContent = 'Image selected — click Detect';
+}
+function clearFile() {
+  document.getElementById('banknote').value = '';
+  document.getElementById('preview-wrap').classList.add('hidden');
+  document.getElementById('dz-icon').textContent = '🪙';
+  document.getElementById('dz-label').textContent = 'Click to select a banknote image';
+}
+document.getElementById('upload-form').addEventListener('submit', function() {
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Analysing…';
+});
+
+/* ── Camera ── */
+let stream = null;
+let facingMode = 'environment';
+
+async function startCamera() {
+  const video = document.getElementById('camera-video');
+  const status = document.getElementById('cam-status');
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+    video.srcObject = stream;
+    status.textContent = '🟢 Camera live';
+    status.style.color = '#6ee7b7';
+  } catch (err) {
+    document.getElementById('no-camera').classList.remove('hidden');
+    status.textContent = '❌ No camera';
+  }
+}
+
+function flipCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  startCamera();
+}
+
+function captureFrame() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  if (!stream || video.readyState < 2) {
+    alert('Camera not ready. Please wait a moment.');
+    return;
+  }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  // Show preview
+  document.getElementById('capture-preview-img').src = canvas.toDataURL('image/jpeg', 0.92);
+  document.getElementById('capture-preview-wrap').classList.remove('hidden');
+  document.getElementById('btn-send-capture').classList.remove('hidden');
+
+  // Attach image to hidden form input
+  canvas.toBlob(function(blob) {
+    const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('camera-file-input').files = dt.files;
+  }, 'image/jpeg', 0.92);
+}
+
+function clearCapture() {
+  document.getElementById('capture-preview-wrap').classList.add('hidden');
+  document.getElementById('btn-send-capture').classList.add('hidden');
+  document.getElementById('camera-file-input').value = '';
+}
+
+document.getElementById('camera-form').addEventListener('submit', function() {
+  const btn = document.getElementById('btn-send-capture');
+  btn.disabled = true;
+  btn.textContent = '⏳ Analysing…';
+});
+
+// Start camera on page load
+window.addEventListener('load', () => startCamera());
+</script>
+{% endblock %}

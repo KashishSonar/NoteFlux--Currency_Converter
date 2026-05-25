@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Noteflux{% endblock %} · Futuristic Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Fonts ── */
+    body           { font-family: 'Rajdhani', sans-serif; }
+    h1,h2,h3,h4    { font-family: 'Orbitron', sans-serif; letter-spacing:.05em; }
+
+    /* ── Glassmorphism ── */
+    .glass {
+      backdrop-filter: blur(16px);
+      background: rgba(15,23,42,.7);
+      border: 1px solid rgba(148,163,184,.1);
+    }
+
+    /* ── Neon glows ── */
+    .neon-cyan   { box-shadow: 0 0 10px rgba(6,182,212,.5),  0 0 20px rgba(6,182,212,.3); }
+    .neon-purple { box-shadow: 0 0 10px rgba(168,85,247,.5), 0 0 20px rgba(168,85,247,.3); }
+    .neon-green  { box-shadow: 0 0 10px rgba(34,197,94,.5),  0 0 20px rgba(34,197,94,.3); }
+
+    /* ── Animated gradient background ── */
+    .gradient-bg {
+      background: linear-gradient(-45deg,#0f172a,#1e293b,#334155,#1e1b4b);
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+    }
+    @keyframes gradientShift {
+      0%,100% { background-position:0% 50%; }
+      50%     { background-position:100% 50%; }
+    }
+
+    /* ── Float animation ── */
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%     { transform: translateY(-15px); }
+    }
+    .float { animation: float 6s ease-in-out infinite; }
+
+    /* ── Pulse glow ── */
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 20px rgba(6,182,212,.5); }
+      50%     { box-shadow: 0 0 40px rgba(6,182,212,.8); }
+    }
+    .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+
+    /* ── Slide in ── */
+    @keyframes slideIn {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0);    }
+    }
+    .slide-in { animation: slideIn .4s ease-out both; }
+
+    /* ── Card hover lift ── */
+    .card-hover { transition: all .3s cubic-bezier(.4,0,.2,1); }
+    .card-hover:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 60px rgba(6,182,212,.4);
+    }
+
+    /* ── Form inputs ── */
+    .form-input {
+      width:100%;
+      background:rgba(30,41,59,.5);
+      border:1px solid rgba(6,182,212,.3);
+      border-radius:.75rem;
+      padding:.75rem 1rem;
+      color:#fff;
+      outline:none;
+      transition:border-color .2s, box-shadow .2s;
+      font-family:'Rajdhani',sans-serif;
+      font-size:1rem;
+    }
+    .form-input:focus {
+      border-color:#22d3ee;
+      box-shadow:0 0 0 2px rgba(6,182,212,.25);
+    }
+    .form-input option { background:#1e293b; color:#fff; }
+
+    /* ── Flash message colours ── */
+    .flash-success { background:rgba(34,197,94,.15);  border-color:rgba(34,197,94,.5);  color:#86efac; }
+    .flash-error   { background:rgba(239,68,68,.15);  border-color:rgba(239,68,68,.5);  color:#fca5a5; }
+    .flash-warning { background:rgba(234,179,8,.15);  border-color:rgba(234,179,8,.5);  color:#fde047; }
+    .flash-info    { background:rgba(6,182,212,.15);  border-color:rgba(6,182,212,.5);  color:#67e8f9; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar       { width:8px; }
+    ::-webkit-scrollbar-track { background:rgba(30,41,59,.5); }
+    ::-webkit-scrollbar-thumb { background:linear-gradient(180deg,#06b6d4,#8b5cf6); border-radius:4px; }
+
+    /* ── Table zebra ── */
+    .tbl-row:nth-child(even) { background:rgba(30,41,59,.3); }
+    .tbl-row:hover            { background:rgba(6,182,212,.08); }
+
+    /* ── Badge ── */
+    .badge { display:inline-flex; align-items:center; gap:.2rem; padding:.15rem .55rem; border-radius:9999px; font-size:.72rem; font-weight:700; }
+    .badge-up    { background:rgba(34,197,94,.2);   color:#86efac; }
+    .badge-down  { background:rgba(239,68,68,.2);   color:#fca5a5; }
+    .badge-live  { background:rgba(6,182,212,.2);   color:#67e8f9; }
+    .badge-manual{ background:rgba(168,85,247,.2);  color:#d8b4fe; }
+    .badge-off   { background:rgba(100,116,139,.2); color:#94a3b8; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="gradient-bg min-h-screen text-white">
+
+  <!-- Floating ambient orbs -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div class="absolute top-20 left-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl float"></div>
+    <div class="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl float" style="animation-delay:-3s"></div>
+    <div class="absolute top-1/2 left-1/2 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl float" style="animation-delay:-1.5s"></div>
+  </div>
+
+  <!-- ── HEADER ─────────────────────────────────────────────────────────────── -->
+  <header class="glass border-b border-cyan-500/20 sticky top-0 z-50">
+    <div class="container mx-auto px-4 md:px-6 py-4">
+      <div class="flex items-center justify-between gap-4">
+
+        <!-- Logo -->
+        <a href="{{ url_for('converter.index') }}"
+           class="text-xl md:text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent whitespace-nowrap">
+          💱 CURRENCY  <span class="text-cyan-400">CONVERTER</span>
+        </a>
+
+        <!-- Nav -->
+        <nav class="flex items-center gap-1 text-sm md:text-base flex-wrap">
+          <a href="{{ url_for('converter.index') }}"
+             class="px-3 py-2 rounded-lg font-semibold transition-all
+                    {% if request.blueprint == 'converter' %}text-cyan-400 bg-cyan-500/10 neon-cyan{% else %}text-gray-400 hover:text-cyan-300 hover:bg-white/5{% endif %}">
+            ⚡ Converter
+          </a>
+          <a href="{{ url_for('analytics.dashboard') }}"
+             class="px-3 py-2 rounded-lg font-semibold transition-all
+                    {% if request.blueprint == 'analytics' %}text-cyan-400 bg-cyan-500/10{% else %}text-gray-400 hover:text-cyan-300 hover:bg-white/5{% endif %}">
+            📊 Analytics
+          </a>
+          <a href="{{ url_for('ocr.detect') }}"
+             class="px-3 py-2 rounded-lg font-semibold transition-all
+                    {% if request.blueprint == 'ocr' %}text-cyan-400 bg-cyan-500/10{% else %}text-gray-400 hover:text-cyan-300 hover:bg-white/5{% endif %}">
+            📷 OCR
+          </a>
+          {% if session.get('admin_logged_in') %}
+          <a href="{{ url_for('admin.dashboard') }}"
+             class="px-3 py-2 rounded-lg font-semibold transition-all
+                    {% if request.blueprint == 'admin' %}text-purple-400 bg-purple-500/10{% else %}text-gray-400 hover:text-purple-300 hover:bg-white/5{% endif %}">
+            🔐 Admin ✓
+          </a>
+          <a href="{{ url_for('admin.logout') }}"
+             class="px-3 py-2 rounded-lg text-red-400 hover:bg-red-500/10 font-semibold transition-all text-sm">
+            Sign out
+          </a>
+          {% else %}
+          <a href="{{ url_for('admin.login') }}"
+             class="px-3 py-2 rounded-lg font-semibold transition-all
+                    {% if request.blueprint == 'admin' %}text-purple-400 bg-purple-500/10{% else %}text-gray-400 hover:text-purple-300 hover:bg-white/5{% endif %}">
+            🔐 Admin
+          </a>
+          {% endif %}
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── FLASH MESSAGES ─────────────────────────────────────────────────────── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container mx-auto px-4 md:px-6 pt-4 relative z-10 space-y-2">
+    {% for cat, msg in messages %}
+    <div class="flash-{{ cat }} border rounded-xl px-5 py-3 slide-in flex items-center justify-between">
+      <span class="font-semibold">{{ msg }}</span>
+      <button onclick="this.parentElement.remove()" class="ml-4 opacity-50 hover:opacity-100 text-lg leading-none">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- ── CONTENT ────────────────────────────────────────────────────────────── -->
+  <main class="relative z-10">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+  <footer class="glass border-t border-cyan-500/10 mt-16 py-5 relative z-10">
+    <div class="container mx-auto px-6 text-center text-gray-500 text-sm">
+      <span class="text-cyan-600 font-bold">💱 CurrencyVerse</span> &nbsp;·&nbsp;
+      Powered by <a href="https://open.er-api.com" target="_blank" class="text-cyan-700 hover:text-cyan-500 underline">open.er-api.com</a> live rates &nbsp;·&nbsp;
+      Built with Flask &amp; 
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
